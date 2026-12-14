@@ -53,7 +53,12 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 // Each anchor is a physical scroll position on one continuous flight.
-const stops = [...all('main section')], last = stops.length-1;
+let stops,last,music;
+function updateStops(){
+  stops=[...all('main section')];
+  last=stops.length-1;music=stops.indexOf($('#musica'));
+}
+updateStops();
 const nav=$('#links'), menu=$('#menu'), atlas=$('#atlas'), sky=$('#sky');
 const ctx=sky.getContext('2d',{alpha:false});
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -70,6 +75,9 @@ for(const key of ['horizon','nebula','sun','eclipse','orbit']){
   img.onload=()=>dirty=true;
 }
 const pins=[], panels=[], entries=[];
+function buildMap(){
+nav.replaceChildren();atlas.replaceChildren();
+entries.length=panels.length=pins.length=0;
 stops.forEach((s,i)=>{
   const a=document.createElement('a');
   a.href='#'+s.id;
@@ -78,7 +86,7 @@ stops.forEach((s,i)=>{
   a.append(no,s.dataset.name);nav.append(a);entries.push(a);
   if(s.dataset.name.length>17) s.classList.add('long');
   panels.push(s.firstElementChild);
-  if(i>=2 && i<=19){
+  if(i>=2 && i<music){
     const pin=document.createElement('a');
     pin.href=a.hash;
     const name=document.createElement('span');
@@ -89,6 +97,8 @@ stops.forEach((s,i)=>{
     pin.onpointerleave=()=>{hover=-1;dirty=true};
   }
 });
+}
+buildMap();
 function showNav(open){
   nav.hidden=!open;
   menu.setAttribute('aria-expanded',open);
@@ -97,7 +107,7 @@ function showNav(open){
 }
 menu.onclick=()=>showNav(nav.hidden);
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){showNav(false);menu.focus({preventScroll:true})}
+  if(e.key==='Escape'&&!nav.hidden){showNav(false);menu.focus({preventScroll:true})}
 });
 document.addEventListener('click',e=>{
   const a=e.target.closest('a[href^="#"]');
@@ -105,7 +115,7 @@ document.addEventListener('click',e=>{
   const dest=document.getElementById(a.hash.slice(1));
   if(!dest) return;
   e.preventDefault();showNav(false);
-  history.pushState(null,'',a.hash);
+  history.replaceState(null,'',a.hash);
   window.scrollTo({top:dest.offsetTop,behavior:reduced.matches?'instant':'smooth'});
 });
 function chime(i){
@@ -132,13 +142,13 @@ function resize(){
   offsets=stops.map(s=>s.offsetTop);
   bodies[0]=bodies[1]=bodies[2]={x:0,y:0,z:0};
   // Orbital coordinates are shared by the overview and close approaches.
-  for(let i=3;i<last;i++){
-    const inner=i<=8, outer=i<=19, count=inner?6:outer?11:last-20;
-    const a=((inner?i-3:outer?i-9:i-20)/count)*tau+(inner?-Math.PI/3:outer?-.44:-1);
+  for(let i=3;i<last-1;i++){
+    const inner=i<=8, outer=i<music, count=inner?6:outer?music-9:last-1-music;
+    const a=((inner?i-3:outer?i-9:i-music)/count)*tau+(inner?-Math.PI/3:outer?-.44:-1);
     const rx=(inner?.254:outer?.413:.68)*w, ry=(inner?.197:outer?.317:.57)*h;
     bodies[i]={x:Math.cos(a)*rx,y:Math.sin(a)*ry,z:Math.sin(2*a)*.09};
   }
-  bodies[last]={x:0,y:0,z:0};
+  bodies.length=last+1; bodies[last-1]=bodies[last]={x:0,y:0,z:0};
   dirty=true;
 }
 window.addEventListener('resize',resize);
@@ -215,7 +225,7 @@ function portal(p,t){
 function camera(i){
   if(i<2)return {x:0,y:0,z:1,u:.5,v:.435};
   const b=bodies[i];
-  if(i===last)return {x:0,y:0,z:1.52,u:.5,v:.32};
+  if(i>=last-1)return {x:0,y:0,z:1.52,u:.5,v:.32};
   return {...b,z:i===2?3.15:4.8,u:phone?.5:.734,v:phone?.275:.5};
 }
 // Local orbital systems. Each star keeps its own inclination, period and satellites.
@@ -225,9 +235,9 @@ function system(i,x,y,r,t,color,alpha){
   ctx.save();
   ctx.translate(x,y);
   ctx.rotate(angle);
-  if(i>21){
-    texture(i===23?'orbit':'eclipse',0,0,r*3.6,alpha,phase*.25);
-  }else if(i===21){
+  if(i>music+1){
+    texture(i===music+3?'orbit':'eclipse',0,0,r*3.6,alpha,phase*.25);
+  }else if(i===music+1){
     star(0,0,r*.22,color,alpha);
   }else{
     glow(0,0,r*1.6,color,alpha*.52);
@@ -246,16 +256,16 @@ function system(i,x,y,r,t,color,alpha){
       star(bx,by,core*.16,color,alpha);
     }
   }
-  for(let j=0;j<(i===21?5:2+n%4);j++){
+  for(let j=0;j<(i===music+1?5:2+n%4);j++){
     ctx.save();
-    const radius=r*(.77+.153*j), tilt=i===21?1:.23+.12*((n+j)%5);
-    ctx.rotate(i===21?0:j*(n%2?.14:.62)+phase*.14);
+    const radius=r*(.77+.153*j), tilt=i===music+1?1:.23+.12*((n+j)%5);
+    ctx.rotate(i===music+1?0:j*(n%2?.14:.62)+phase*.14);
     ctx.strokeStyle=color;ctx.globalAlpha=alpha*.46;ctx.lineWidth=.7;
     ctx.beginPath();ctx.ellipse(0,0,radius,radius*tilt,0,0,tau);ctx.stroke();
     const a=phase*(2.5-j*.36)+j*2.45+n;
     const sx=radius*Math.cos(a),sy=radius*tilt*Math.sin(a);
     star(sx,sy,Math.max(2.5,r*.03),color,alpha);
-    if(i===21){
+    if(i===music+1){
       ctx.translate(sx,sy);ctx.rotate(-angle);
       ctx.font='bold '+clamp(w*.009,10,16)+'px monospace';
       ctx.textAlign='center';ctx.fillStyle='#fff';ctx.globalAlpha=alpha;
@@ -264,7 +274,7 @@ function system(i,x,y,r,t,color,alpha){
     ctx.restore();
   }
   // Particle belts with a separate phase for each grain.
-  if(i<20&&n%3!==1){
+  if(i<music&&n%3!==1){
     ctx.fillStyle=color;
     for(let k=0;k<650;k++){
       const [u,v,b]=cloud[k];
@@ -322,8 +332,8 @@ function universe(p,t){
   const blend=key=>mix(a[key],b[key],f);
   const zoom=blend('z')*(1-(low>=2?.59:.22)*Math.sin(f*Math.PI));
   const cx=blend('u')*w,cy=blend('v')*h;
-  const finale=smooth((p-last+.75)/.57);
-  const opacity=smooth((p-.64)/.31)*(1-finale);
+  const finale=smooth((p-last+.55)/.49);
+  const opacity=smooth((p-.64)/.31)*(1-.94*smooth((p-last+1.85)/.67))*(1-finale);
   const map=1-smooth((Math.abs(p-1)-.19)/.28);
   const points=bodies.map((b,i)=>{
     const depth=zoom/(1+b.z*.85);
@@ -331,7 +341,7 @@ function universe(p,t){
   });
   ctx.save();
   ctx.strokeStyle='#c2dbff';ctx.lineWidth=.8;
-  for(const [start,end] of [[3,8],[9,19],[20,last-1]]){
+  for(const [start,end] of [[3,8],[9,music-1],[music,last-2]]){
     ctx.beginPath();
     for(let i=start;i<=end;i++){
       const q=points[i],n=points[i===end?start:i+1],prev=points[i===start?end:i-1],after=points[i>=end-1?start+i-end+1:i+2];
@@ -341,7 +351,7 @@ function universe(p,t){
     ctx.globalAlpha=opacity*(.13+.2*map);ctx.stroke();
   }
   // Follow the luminous path from the last star to the next.
-  if(low>=2){
+  if(low>=2&&low<last-1){
     const q=points[low],end=points[high];
     const mx=(q.x+end.x)/2+(end.y-q.y)*.14,my=(q.y+end.y)/2-(end.x-q.x)*.14;
     const k=1-f;
@@ -351,7 +361,7 @@ function universe(p,t){
   }
   ctx.restore();
   if(finale>0)signature(points,finale,t);
-  for(let i=2;i<last&&opacity>0;i++){
+  for(let i=2;i<last-1&&opacity>0;i++){
     const {x,y}=points[i],dist=Math.abs(p-i);
     const focus=1-smooth((dist-.23)/.37);
     const color=colors[(i-2)%colors.length];
@@ -369,10 +379,10 @@ function universe(p,t){
       if(focus>0){
         const rad=Math.min(m*(phone?.25:.225),phone?h*.145:w*.15);
         glow(x,y,rad*2.3,color,focus*.69);
-        if(i>8 && i!==20){
+        if(i>8 && i!==music){
           system(i,x,y,rad,t,color,focus);
         }
-        if(i===20){
+        if(i===music){
           ctx.save();ctx.translate(x,y);
           if(playing){
             const phase=track.currentTime/32;
@@ -393,21 +403,21 @@ function universe(p,t){
           }ctx.restore();
         }
       }
-      star(x,y,r*(1+.09*Math.sin(t*.002+i)),color,opacity*(i>8&&i!==20?1-focus*.78:1));
+      star(x,y,r*(1+.09*Math.sin(t*.002+i)),color,opacity*(i>8&&i!==music?1-focus*.78:1));
     }
   }
   atlas.style.opacity=map;
   atlas.hidden=map<.32;
 }
 function display(p){
-  const next=Math.round(p);
+  const next=p>last-1&&p<last-.23?last-1:Math.round(p);
   if(active!==next){
     if(active>=0){
       entries[active].removeAttribute('aria-current');
       stops[active].classList.remove('current');
     }
     active=next;
-    if(active>=3&&active<=19&&performance.now()-lastNote>180){chime(active);lastNote=performance.now()}
+    if(active>=3&&active<music&&performance.now()-lastNote>180){chime(active);lastNote=performance.now()}
     entries[active].setAttribute('aria-current','location');
     stops[active].classList.add('current');
     $('#location').textContent=active?stops[active].dataset.name:'Pindoretama · CE';
@@ -417,7 +427,15 @@ function display(p){
   }
   panels.forEach((panel,i)=>{
     const d=i-p;
-    const alpha=i===0?1-smooth((p-.04)/.27):i===1&&p<1?smooth((p-.72)/.21):1-smooth((Math.abs(d)-.26)/.235);
+    if(i===last-1){
+      const phase=p-i;
+      panel.style.visibility=phase>-.45&&phase<.88?'visible':'hidden';
+      panel.style.opacity=smooth((phase+.45)/.31)*(1-smooth((phase-.62)/.26));
+      const reel=$('#reel');
+      reel.style.transform='translateY('+(-phase*(reel.offsetHeight+h*.18)/.85)+'px)';
+      return;
+    }
+    const alpha=i===last?smooth((p-last+.32)/.26):i===0?1-smooth((p-.04)/.27):i===1&&p<1?smooth((p-.72)/.21):1-smooth((Math.abs(d)-.26)/.235);
     if(alpha<=0){
       if(panel.style.visibility!=='hidden')panel.style.visibility='hidden';
       return;
@@ -431,6 +449,7 @@ function display(p){
 }
 function frame(now){
   requestAnimationFrame(frame);
+  if(document.querySelector('dialog[open]'))return;
   const delta=now-previous;
   if(!dirty&&(reduced.matches||delta<32))return;
   previous=now;
@@ -456,19 +475,20 @@ function frame(now){
   dust(clock,run,tunnel,w/2,h/2);
   if(p<.73)portal(p,clock);
   if(tunnel<.1)meteor(clock);
+  window.voyageTrail?.(p,now);
   if(tunnel>0){
     glow(w/2,h/2,m*.44,'#7166ff',tunnel*.62);
     star(w/2,h/2,m*.06*tunnel**3,'#bcd7ff',tunnel);
   }
   if(p>.64)universe(p,clock);
   else atlas.hidden=true;
-  if(p>1.38&&p<last-.55){
+  if(p>1.38&&p<last-1.55){
     const shade=ctx.createLinearGradient(0,0,phone?0:w,phone?h:0);
     shade.addColorStop(0,phone?'#01030a00':'#01030adc');
     shade.addColorStop(.44,phone?'#01030a44':'#01030aac');
     shade.addColorStop(1,phone?'#01030adf':'#01030a00');
     ctx.globalCompositeOperation='source-over';ctx.fillStyle=shade;
-    ctx.globalAlpha=smooth((p-1.38)/.35)*smooth((last-.55-p)/.33);
+    ctx.globalAlpha=smooth((p-1.38)/.35)*smooth((last-1.55-p)/.33);
     ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;
   }
 }
@@ -479,7 +499,7 @@ requestAnimationFrame(frame);
 let resting, touched=false, direction=1, lastScroll=scrollY;
 function coast(){
   clearTimeout(resting);
-  if(reduced.matches||touched||!nav.hidden||scrollY<offsets[1])return;
+  if(document.querySelector('dialog[open]')||scrollY>=offsets[last-1]||reduced.matches||touched||!nav.hidden||scrollY<offsets[1])return;
   resting=setTimeout(()=>{
     let i=1;
     while(i<last-1&&offsets[i+1]<=scrollY)i++;
