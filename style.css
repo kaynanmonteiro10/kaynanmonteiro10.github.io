@@ -111,3 +111,41 @@ h2 em{background:linear-gradient(92deg,var(--accent),var(--accent-2));-webkit-ba
 @keyframes wa-pulse{70%{box-shadow:0 0 0 16px rgba(37,211,102,0)}100%{box-shadow:0 0 0 0 rgba(37,211,102,0)}}
 @media(max-width:520px){.wa-float{right:16px;bottom:16px;width:54px;height:54px}}
 @media(prefers-reduced-motion:reduce){.wa-float::after{animation:none}}
+
+
+/* ===== Estilo Dennis: tipografia gigante + lista de trabalhos ===== */
+.hero-section{min-height:100svh;padding:150px 0 0}
+.hero-copy h1{font-size:clamp(3.6rem,9.5vw,8.2rem);line-height:.94;letter-spacing:-.055em;text-transform:none}
+.hero-lead{font-size:1.25rem;max-width:560px}
+.portrait-frame{border-radius:24px;transform:rotate(2deg)}
+.portrait-frame img{border-radius:16px}
+.marquee{overflow:hidden;background:var(--dark);color:#ecf0e7;padding:18px 0;border-block:1px solid rgba(255,255,255,.08)}
+.marquee-track{display:flex;width:max-content;animation:marquee 26s linear infinite}
+.marquee-track span{font:600 clamp(1.6rem,4vw,2.6rem) var(--font-display);letter-spacing:-.03em;white-space:nowrap;padding-right:.4em}
+@keyframes marquee{to{transform:translateX(-50%)}}
+.metric-strip{background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line)}
+.metrics strong{color:var(--accent)}
+.metrics span{color:var(--muted)}
+.metrics div{border-right-color:var(--line)}
+/* trabalhos como lista editorial */
+.featured-grid{display:block;border-top:1px solid var(--line)}
+.featured-card,.featured-wide{
+  display:grid;grid-template-columns:1fr 340px;gap:40px;align-items:center;
+  background:transparent;border:0;border-bottom:1px solid var(--line);
+  border-radius:0;box-shadow:none;padding:44px 10px;overflow:visible;
+}
+.featured-card:hover{transform:none;box-shadow:none;border-color:var(--line);background:color-mix(in srgb,var(--surface) 65%,transparent)}
+.featured-card .project-body{order:1;padding:0}
+.featured-card .project-image{order:2;border-radius:18px;min-height:210px;box-shadow:var(--shadow);transform:rotate(1.5deg);transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.featured-card:hover .project-image{transform:rotate(0deg) scale(1.03)}
+.project-body h3{font-size:clamp(2rem,4.5vw,3.2rem);letter-spacing:-.04em}
+.project-body p{font-size:1.02rem;max-width:520px}
+.section-heading-row h2{font-size:clamp(2.8rem,6vw,5rem)}
+.contact-content h2{font-size:clamp(3.4rem,9vw,7.5rem);letter-spacing:-.05em;line-height:.95}
+@media(max-width:850px){
+  .featured-card,.featured-wide{grid-template-columns:1fr;gap:22px;padding:34px 4px}
+  .featured-card .project-image{order:1;min-height:200px}
+  .featured-card .project-body{order:2}
+  .hero-section{min-height:auto;padding:130px 0 70px}
+}
+@media(prefers-reduced-motion:reduce){.marquee-track{animation:none}}
