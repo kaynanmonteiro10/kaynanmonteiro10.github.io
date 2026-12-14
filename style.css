@@ -149,3 +149,21 @@ h2 em{background:linear-gradient(92deg,var(--accent),var(--accent-2));-webkit-ba
   .hero-section{min-height:auto;padding:130px 0 70px}
 }
 @media(prefers-reduced-motion:reduce){.marquee-track{animation:none}}
+
+
+/* ===== Dennis, mais perto: bege, menu pílula, hero editorial ===== */
+:root{--paper:#e8e8e3;--surface:#efefea;--ink:#1c1d20;--muted:#6b6d66;--line:#d4d4cc;--dark:#1c1d20;--dark-2:#26272b}
+body.dark-mode{--paper:#101114;--surface:#17181c;--ink:#eceee9;--muted:#a3a69e;--line:#2a2b30;--dark:#0b0c0e;--dark-2:#17181c}
+#main-header{top:18px;left:50%;right:auto;transform:translateX(-50%);width:min(1120px,calc(100% - 32px));padding:12px 22px;border-radius:999px;background:color-mix(in srgb,var(--paper) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border:1px solid var(--line);box-shadow:0 18px 44px rgba(28,29,32,.10)}
+#main-header.scrolled{background:color-mix(in srgb,var(--paper) 85%,transparent);box-shadow:0 18px 44px rgba(28,29,32,.14)}
+.hero-section{background:var(--paper)}
+.hero-copy h1{font-weight:600}
+.eyebrow{color:var(--muted)}
+.about-section,.stack-section{background:var(--surface)}
+.projects-section,.articles-section{background:var(--paper)}
+.marquee{background:var(--dark)}
+.featured-card:hover{background:color-mix(in srgb,var(--surface) 80%,transparent)}
+.contact-section{background:var(--dark)}
+.contact-section .eyebrow{color:var(--accent-2)}
+footer{background:#141518}
+@media(max-width:700px){#main-header{top:12px;padding:10px 16px}}
