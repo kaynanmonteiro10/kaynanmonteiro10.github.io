@@ -1,160 +1,56 @@
-
-        (function() {
-            const canvas = document.getElementById('typer-canvas');
-            const ctx = canvas.getContext('2d');
-            document.addEventListener('leavegame',()=>{
-                if(gameRunning) {
-                    gameRunning=false; cancelAnimationFrame(animationId);
-                    typing.blur(); typing.hidden=true;
-                    startBtn.style.display='inline-block';startBtn.textContent='Reiniciar missão';
-                }
-            });
-            const startBtn = document.getElementById('start-typer-btn');
-            const scoreEl = document.getElementById('typer-score');
-            const levelEl = document.getElementById('typer-level');
-            const msgEl = document.getElementById('game-over-message');
-            let score = 0; let level = 1; let gameRunning = false;
-            let spawnRate = 2000; let fallSpeed = 1; let lastSpawnTime = 0; let animationId;
-            const techWords = ['PYTHON','JAVA','SQL','DADOS','VBA','EXCEL','HTML','CSS','REACT','NODE','GIT','GITHUB','CLOUD','AWS','AZURE','DOCKER','LINUX','SERVER','API','JSON','SCRUM','AGILE','DEPLOY','FRONTEND','BACKEND','FULLSTACK','DEV','CODE','DEBUG','AUTOMACAO','SCRIPT','PANDAS','NUMPY','JUPYTER','ANALISE','BI','POWERBI','TABLEAU','MACHINE','LEARNING','IA','BIGDATA','ETL','PIPELINE'];
-            let activeWords = [];
-            // (NOVO) Variável para travar a mira em uma palavra
-            let lockedTarget = null;
-
-            class FallingWord {
-                constructor(text, x, y) { this.text = text; this.x = x; this.y = y; this.typedIndex = 0; this.finished = false; }
-                draw() {
-                    ctx.font = 'bold 24px Courier New, monospace';
-                    ctx.fillStyle = '#aaaaaa'; ctx.fillText(this.text, this.x, this.y);
-                    if (this.typedIndex > 0) {
-                        const typedPart = this.text.substring(0, this.typedIndex);
-                        ctx.fillStyle = '#ff863d'; ctx.shadowColor = '#ff863d'; ctx.shadowBlur = 15;
-                        ctx.fillText(typedPart, this.x, this.y); ctx.shadowBlur = 0;
-                    }
-                }
-                update() {
-                    this.y += fallSpeed;
-                    // Se a palavra travada sair da tela, destrava
-                    if (this === lockedTarget && this.y > canvas.height) { lockedTarget = null; }
-                    if (this.y > canvas.height - 20) { gameOver(); }
-                }
-            }
-
-            function drawShip() {
-                const shipX = canvas.width / 2; const shipY = canvas.height - 30;
-                ctx.fillStyle = '#ff863d'; ctx.beginPath(); ctx.moveTo(shipX, shipY); ctx.lineTo(shipX - 20, shipY + 30); ctx.lineTo(shipX + 20, shipY + 30); ctx.closePath(); ctx.fill();
-                ctx.fillStyle = '#2C3E50'; ctx.beginPath(); ctx.arc(shipX, shipY + 20, 8, 0, Math.PI * 2); ctx.fill();
-            }
-            function shootLaser(targetX, targetY) {
-                ctx.strokeStyle = '#ff863d'; ctx.lineWidth = 3; ctx.shadowColor = '#ff863d'; ctx.shadowBlur = 20;
-                ctx.beginPath(); ctx.moveTo(canvas.width / 2, canvas.height - 40); ctx.lineTo(targetX + 20, targetY - 10); ctx.stroke(); ctx.shadowBlur = 0; ctx.lineWidth = 1;
-            }
-            function spawnWord() {
-                const text = techWords[Math.floor(Math.random() * techWords.length)];
-                const x = Math.random() * (canvas.width - 150) + 20;
-                activeWords.push(new FallingWord(text, x, -20));
-            }
-            function gameLoop(timestamp) {
-                if (!gameRunning) return;
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                if (timestamp - lastSpawnTime > spawnRate) { spawnWord(); lastSpawnTime = timestamp; }
-                activeWords.forEach((word, index) => {
-                    word.update(); word.draw();
-                    if (word.finished) { activeWords.splice(index, 1); }
-                });
-                drawShip();
-                if (gameRunning) { animationId = requestAnimationFrame(gameLoop); }
-            }
-            function levelUp() {
-                level++; fallSpeed += 0.2; spawnRate = Math.max(800, spawnRate - 200); levelEl.innerText = level;
-            }
-            function gameOver() {
-                typing.hidden=true; gameRunning = false; lockedTarget = null; cancelAnimationFrame(animationId);
-                ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.textAlign='center'; ctx.font = 'bold 40px Manrope, sans-serif'; ctx.fillStyle = '#ff4757'; ctx.textAlign = 'center'; ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2); ctx.textAlign='left';
-                msgEl.innerText = `Missão falhou! Pontuação final: ${score}. Tente novamente.`;
-                startBtn.innerText = 'Reiniciar Missão'; startBtn.style.display = 'inline-block';
-            }
-            function startGame() {
-                if (gameRunning) return;
-                activeWords = []; lockedTarget = null; score = 0; level = 1; fallSpeed = 1; spawnRate = 2000;
-                scoreEl.innerText = score; levelEl.innerText = level; msgEl.innerText = '';
-                gameRunning = true; lastSpawnTime = performance.now();
-                startBtn.style.display = 'none'; typing.hidden=false; typing.focus({preventScroll:true}); requestAnimationFrame(gameLoop);
-            }
-
-            // Função auxiliar para processar o acerto
-            function processCorrectHit(word) {
-                word.typedIndex++;
-                shootLaser(word.x, word.y);
-                if (word.typedIndex === word.text.length) {
-                    word.finished = true;
-                    score += word.text.length * 10;
-                    scoreEl.innerText = score;
-                    if (score > 0 && score % 200 === 0) levelUp();
-                    lockedTarget = null; // Destrava quando termina a palavra
-                }
-            }
-
-            // Lógica de Controle com Trava de Mira
-            const typing=document.querySelector('#typing');
-typing.addEventListener('input',e=>{for(const key of typing.value) hit(key);typing.value=''});
-function hit(key){
-                if (!gameRunning) return;
-                const pressedKey = key.toUpperCase();
-                
-                // 1. Se já temos um alvo travado, só verifica ele
-                if (lockedTarget) {
-                    if (lockedTarget.text[lockedTarget.typedIndex] === pressedKey) {
-                        processCorrectHit(lockedTarget);
-                    }
-                    return; // Ignora outras palavras se já estiver travado
-                }
-
-                // 2. Se não temos alvo, procura o mais próximo do chão que começa com a letra
-                let potentialTargets = activeWords
-                    .filter(w => w.typedIndex === 0 && w.text.startsWith(pressedKey))
-                    .sort((a, b) => b.y - a.y);
-
-                if (potentialTargets.length > 0) {
-                    lockedTarget = potentialTargets[0]; // Trava no mais próximo
-                    processCorrectHit(lockedTarget);
-                }
-            }
-
-            startBtn.addEventListener('click', startGame);
-            drawShip();
-            ctx.textAlign='center'; ctx.font = '20px Manrope, sans-serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.fillText('Clique em Iniciar Missão', canvas.width/2, canvas.height/2); ctx.textAlign='left';
-        })();
-        
 const $ = selector => document.querySelector(selector);
 const all = selector => document.querySelectorAll(selector);
-// Slowly overlapping chords and an original four-note motif.
-let audio, timer, bar=0;
-function playBar(){
-  const notes=[[50,57,64,65,81],[46,53,60,65,76],[41,53,60,67,72],[48,55,62,64,79]][bar++%4];
-  notes.forEach((note,i)=>{
-    const start=audio.currentTime+i*.4;
-    const osc=audio.createOscillator(), gain=audio.createGain();
-    osc.frequency.value=440*2**((note-69)/12);
-    gain.gain.setValueAtTime(0,start);
-    gain.gain.linearRampToValueAtTime(i>2?.024:.055,start+(i===4?.08:1.4));
-    gain.gain.exponentialRampToValueAtTime(.0001,start+7);
-    osc.connect(gain).connect(audio.destination);
-    osc.start(start);osc.stop(start+7);
-  });
+const track=$('#score'), sound=$('#sound');
+let audio=null, playing=false, pending=false, request=0, retryTimer;
+const melody=[62,69,72,77,76,69,65,60,64,67,72,74,69,65,64,57,62];
+const beats=[0,1.5,3,5,7,9,11.5,13,14.5,16,17,19,21.5,23,25,27.5,30];
+function soundState(label,on=false){
+  playing=on;
+  sound.setAttribute('aria-pressed',String(on));
+  $('#state').textContent=label;
+  sound.setAttribute('aria-label',on?'Pausar trilha sonora':label+' · Trilha sonora');
+  dirty=true;
 }
-$('#sound').onclick=()=>{
-  if(audio){
-    clearInterval(timer);
-    audio.close();audio=null;
-  }else{
-    audio=new AudioContext();
-    audio.resume();
-    playBar(); timer=setInterval(playBar,4600);
-  }
-  $('#sound').setAttribute('aria-pressed',!!audio);
-  $('#state').textContent=audio?'Som on':'Som off';
+function stopSound(label='Ativar som'){
+  ++request;pending=false;clearTimeout(retryTimer);
+  track.pause();
+  if(audio){audio.close().catch(()=>{});audio=null}
+  soundState(label);
+}
+track.addEventListener('playing',()=>{
+  if(track.paused)return;
+  clearTimeout(retryTimer);pending=false;
+  soundState('Som ligado',true);
+});
+track.addEventListener('pause',()=>{
+  if(track.paused&&(playing||pending))stopSound();
+});
+track.addEventListener('error',()=>{
+  if(playing||pending)stopSound('Tentar som');
+});
+sound.onclick=()=>{
+  if(playing||pending){stopSound();return}
+  const token=++request;
+  pending=true;
+  soundState('Carregando');
+  // Start native media during the gesture. Synthesized accents are optional.
+  try{
+    if(track.error)track.load();
+    track.muted=false;
+    const playback=track.play();
+    playback?.catch(()=>{if(token===request)stopSound('Tentar som')});
+    retryTimer=setTimeout(()=>{if(token===request&&pending)stopSound('Tentar som')},12000);
+  }catch{stopSound('Tentar som');return}
+  try{
+    const Context=window.AudioContext||window.webkitAudioContext;
+    audio=new Context();
+    audio.resume().catch(()=>{});
+  }catch{audio=null}
 };
+window.addEventListener('pagehide',()=>stopSound());
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&(playing||pending))stopSound();
+});
 
 // Each anchor is a physical scroll position on one continuous flight.
 const stops = [...all('main section')], last = stops.length-1;
@@ -213,13 +109,13 @@ document.addEventListener('click',e=>{
   window.scrollTo({top:dest.offsetTop,behavior:reduced.matches?'instant':'smooth'});
 });
 function chime(i){
-  if(!audio)return;
+  if(!playing||!audio||audio.state!=='running')return;
   const osc=audio.createOscillator(), gain=audio.createGain(), t=audio.currentTime;
-  const steps=[0,3,5,7,10];
-  const n=(i+15)%17;
-  osc.frequency.value=146.83*2**(Math.floor(n/5)+steps[n%5]/12);
+
+  const n=(i+14)%17;
+  osc.frequency.value=440*2**((melody[n]-69)/12);
   gain.gain.setValueAtTime(0,t);
-  gain.gain.linearRampToValueAtTime(.043,t+.04);
+  gain.gain.linearRampToValueAtTime(.112,t+.024);
   gain.gain.exponentialRampToValueAtTime(.0001,t+2.5);
   osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+2.6);
 }
@@ -237,7 +133,7 @@ function resize(){
   bodies[0]=bodies[1]=bodies[2]={x:0,y:0,z:0};
   // Orbital coordinates are shared by the overview and close approaches.
   for(let i=3;i<last;i++){
-    const inner=i<=8, outer=i<=19, count=inner?6:outer?11:6;
+    const inner=i<=8, outer=i<=19, count=inner?6:outer?11:last-20;
     const a=((inner?i-3:outer?i-9:i-20)/count)*tau+(inner?-Math.PI/3:outer?-.44:-1);
     const rx=(inner?.254:outer?.413:.68)*w, ry=(inner?.197:outer?.317:.57)*h;
     bodies[i]={x:Math.cos(a)*rx,y:Math.sin(a)*ry,z:Math.sin(2*a)*.09};
@@ -320,7 +216,7 @@ function camera(i){
   if(i<2)return {x:0,y:0,z:1,u:.5,v:.435};
   const b=bodies[i];
   if(i===last)return {x:0,y:0,z:1.52,u:.5,v:.32};
-  return {...b,z:i===2?3.15:4.8,u:phone?.5:.734,v:phone?(i===25?.33:.275):.5};
+  return {...b,z:i===2?3.15:4.8,u:phone?.5:.734,v:phone?.275:.5};
 }
 // Local orbital systems. Each star keeps its own inclination, period and satellites.
 function system(i,x,y,r,t,color,alpha){
@@ -381,13 +277,53 @@ function system(i,x,y,r,t,color,alpha){
   ctx.restore();
 }
 
+// Seventeen project stars, ordered like the melody. Keep the pen lifts in K and M.
+const initials=[[0,0],[0,.5],[0,1],[.43,0],[.21,.27],[.02,.5],[.23,.74],[.45,1],
+ [.63,1],[.63,.5],[.63,0],[.78,.28],[.93,.58],[1.08,.28],[1.23,0],[1.23,.5],[1.23,1]];
+function signature(points,amount,t){
+  const unit=Math.min(h*.208,w*.32);
+  const cy=h*.282;
+  const beat=playing?beats.reduce((n,b,j)=>track.currentTime>=b?j:n,0):0;
+  ctx.save();
+  const gold='#ffd095';
+  glow(w/2,cy,unit*1.7,'#9f5e30',amount*.27);
+  const path=initials.map(([x,y],j)=>{
+    const p=points[j+3];
+    return [mix(p.x,w/2+(x-.615)*unit*1.32,amount),mix(p.y,cy+(y-.5)*unit,amount)];
+  });
+  for(let j=0;j<path.length;j++){
+    const [x,y]=path[j];
+    if(j&&j!==3&&j!==8){
+      ctx.lineWidth=1.3;
+      ctx.strokeStyle=gold;ctx.globalAlpha=.83*amount;
+      ctx.beginPath();ctx.moveTo(...path[j-1]);ctx.lineTo(x,y);ctx.stroke();
+    }
+    const pulse=reduced.matches?0:playing?(beat===j?1:0):(.5+.5*Math.cos(j*.6-t*.002))**8;
+    star(x,y,Math.max(2.2,unit*.022)*(1+pulse*.85),j%4===0?'#fff6e2':gold,amount);
+  }
+  ctx.restore();
+}
+function meteor(t){
+  const period=8700, n=Math.floor(t/period), a=(t%period)/1450;
+  if(a>=1||reduced.matches)return;
+  const x=w*(.12+((n*.377+.64)%1)*.76)-a*m*.36;
+  const y=h*.035+a*m*.24;
+  const tail=ctx.createLinearGradient(x,y,x+m*.15,y-m*.1);
+  tail.addColorStop(0,'#fff6da');tail.addColorStop(1,'#9acfff00');
+  ctx.save();ctx.globalAlpha=Math.sin(Math.PI*a)*.78;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+m*.15,y-m*.1);
+  ctx.strokeStyle=tail;ctx.lineWidth=1.3;ctx.stroke();glow(x,y,7,'#d8eeff',ctx.globalAlpha);
+  ctx.restore();
+}
+
 function universe(p,t){
   const low=Math.floor(p),high=Math.min(low+1,last);
   const a=camera(low),b=camera(high),f=smooth((p-low-.21)/.58);
   const blend=key=>mix(a[key],b[key],f);
   const zoom=blend('z')*(1-(low>=2?.59:.22)*Math.sin(f*Math.PI));
   const cx=blend('u')*w,cy=blend('v')*h;
-  const opacity=smooth((p-.64)/.31);
+  const finale=smooth((p-last+.75)/.57);
+  const opacity=smooth((p-.64)/.31)*(1-finale);
   const map=1-smooth((Math.abs(p-1)-.19)/.28);
   const points=bodies.map((b,i)=>{
     const depth=zoom/(1+b.z*.85);
@@ -395,7 +331,7 @@ function universe(p,t){
   });
   ctx.save();
   ctx.strokeStyle='#c2dbff';ctx.lineWidth=.8;
-  for(const [start,end] of [[3,8],[9,19],[20,25]]){
+  for(const [start,end] of [[3,8],[9,19],[20,last-1]]){
     ctx.beginPath();
     for(let i=start;i<=end;i++){
       const q=points[i],n=points[i===end?start:i+1],prev=points[i===start?end:i-1],after=points[i>=end-1?start+i-end+1:i+2];
@@ -414,7 +350,8 @@ function universe(p,t){
     star(k*k*q.x+2*k*f*mx+f*f*end.x,k*k*q.y+2*k*f*my+f*f*end.y,6,ctx.strokeStyle,Math.sin(f*Math.PI));
   }
   ctx.restore();
-  for(let i=2;i<last;i++){
+  if(finale>0)signature(points,finale,t);
+  for(let i=2;i<last&&opacity>0;i++){
     const {x,y}=points[i],dist=Math.abs(p-i);
     const focus=1-smooth((dist-.23)/.37);
     const color=colors[(i-2)%colors.length];
@@ -432,11 +369,19 @@ function universe(p,t){
       if(focus>0){
         const rad=Math.min(m*(phone?.25:.225),phone?h*.145:w*.15);
         glow(x,y,rad*2.3,color,focus*.69);
-        if(i>8 && i!==20 && i!==25){
+        if(i>8 && i!==20){
           system(i,x,y,rad,t,color,focus);
         }
         if(i===20){
           ctx.save();ctx.translate(x,y);
+          if(playing){
+            const phase=track.currentTime/32;
+            for(let j=0;j<17;j++){
+              const angle=j*tau/17-Math.PI/2;
+              const pulse=reduced.matches?0:Math.exp(-((phase*32-beats[j]+32)%32)*2.5);
+              star(rad*1.12*Math.cos(angle),rad*1.12*Math.sin(angle),rad*(.017+.054*pulse),color,focus);
+            }
+          }
           for(let k=0;k<9;k++){
             ctx.beginPath();ctx.strokeStyle=color;ctx.globalAlpha=focus*.54;ctx.lineWidth=1.3;
             for(let j=0;j<=220;j++){
@@ -457,13 +402,12 @@ function universe(p,t){
 function display(p){
   const next=Math.round(p);
   if(active!==next){
-    if(active===25)document.dispatchEvent(new Event('leavegame'));
     if(active>=0){
       entries[active].removeAttribute('aria-current');
       stops[active].classList.remove('current');
     }
     active=next;
-    if(active>=2&&performance.now()-lastNote>180){chime(active);lastNote=performance.now()}
+    if(active>=3&&active<=19&&performance.now()-lastNote>180){chime(active);lastNote=performance.now()}
     entries[active].setAttribute('aria-current','location');
     stops[active].classList.add('current');
     $('#location').textContent=active?stops[active].dataset.name:'Pindoretama · CE';
@@ -511,6 +455,7 @@ function frame(now){
   texture('nebula',w/2+Math.sin(run*.7)*bg*.095+px*22,h/2+Math.cos(run*.6)*bg*.042+py*20,bg,.66-.34*tunnel,Math.sin(run*.3)*.129,1/1.75);
   dust(clock,run,tunnel,w/2,h/2);
   if(p<.73)portal(p,clock);
+  if(tunnel<.1)meteor(clock);
   if(tunnel>0){
     glow(w/2,h/2,m*.44,'#7166ff',tunnel*.62);
     star(w/2,h/2,m*.06*tunnel**3,'#bcd7ff',tunnel);
